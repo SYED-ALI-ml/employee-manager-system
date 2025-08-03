@@ -3,6 +3,8 @@ import Queue from "./_pages/Queue"
 import { ToastViewport } from "@radix-ui/react-toast"
 import { useEffect, useRef, useState } from "react"
 import Solutions from "./_pages/Solutions"
+import Monitor from "./_pages/Monitor"
+import Setup from "./_pages/Setup"
 import { QueryClient, QueryClientProvider } from "react-query"
 
 declare global {
@@ -46,6 +48,46 @@ declare global {
       moveWindowLeft: () => Promise<void>
       moveWindowRight: () => Promise<void>
       quitApp: () => Promise<void>
+
+      // === NEW MONITORING API METHODS ===
+      submitStatus: (status: string) => Promise<{ success: boolean; error?: string }>
+      forceStatusPrompt: () => Promise<{ success: boolean; error?: string }>
+      getMonitoringStatus: () => Promise<{
+        activity: boolean
+        screenshots: { enabled: boolean; interval: number }
+        notifications: { enabled: boolean; interval: number; showNotifications: boolean }
+      } | null>
+      startMonitoring: () => Promise<{ success: boolean; error?: string }>
+      stopMonitoring: () => Promise<{ success: boolean; error?: string }>
+      getTodaysActivity: () => Promise<{
+        activity: any[]
+        screenshots: Array<{ path: string; filename: string }>
+        status: any[]
+      } | null>
+      generateDailyReport: (date?: string) => Promise<any>
+      getAvailableReportDates: () => Promise<string[]>
+      getActivitySummary: (startDate: string, endDate: string) => Promise<any>
+      cleanupOldData: () => Promise<{ success: boolean; error?: string }>
+      onStatusInput: (callback: () => void) => () => void
+
+      // === PERMISSION MANAGEMENT API ===
+      checkPermissions: () => Promise<{
+        granted: boolean
+        missing: string[]
+        errors: string[]
+      }>
+      getPermissionStatus: () => Promise<{
+        screenRecording: boolean
+        accessibility: boolean
+        fullDiskAccess: boolean
+        foregroundWindow: boolean
+        fileSystem: boolean
+      } | null>
+      requestPermissions: (missingPermissions: string[]) => Promise<boolean>
+      isFirstRun: () => Promise<boolean>
+      markSetupComplete: () => Promise<{ success: boolean; error?: string }>
+      startMonitoringWithPermissions: () => Promise<{ success: boolean; error?: string }>
+      logPermissionError: (message: string, error: any) => Promise<{ success: boolean; error?: string }>
     }
   }
 }
@@ -60,11 +102,28 @@ const queryClient = new QueryClient({
 })
 
 const App: React.FC = () => {
-  const [view, setView] = useState<"queue" | "solutions" | "debug">("queue")
+  const [view, setView] = useState<"queue" | "solutions" | "debug" | "monitor" | "setup">("queue")
+  const [isFirstRun, setIsFirstRun] = useState<boolean | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Effect for height monitoring
+  // Effect for first-run detection and height monitoring
   useEffect(() => {
+    // Check if this is the first run
+    const checkFirstRun = async () => {
+      try {
+        const firstRun = await window.electronAPI.isFirstRun()
+        setIsFirstRun(firstRun)
+        if (firstRun) {
+          setView("setup")
+        }
+      } catch (error) {
+        console.error("Error checking first run:", error)
+        setIsFirstRun(false)
+      }
+    }
+
+    checkFirstRun()
+
     const cleanup = window.electronAPI.onResetView(() => {
       console.log("Received 'reset-view' message from main process.")
       queryClient.invalidateQueries(["screenshots"])
@@ -152,14 +211,32 @@ const App: React.FC = () => {
     return () => cleanupFunctions.forEach((cleanup) => cleanup())
   }, [])
 
+  const handleSetupComplete = () => {
+    setIsFirstRun(false)
+    setView("queue")
+  }
+
+  // Don't render anything until we know if it's first run
+  if (isFirstRun === null) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-white text-lg">Loading...</div>
+      </div>
+    )
+  }
+
   return (
     <div ref={containerRef} className="min-h-0">
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          {view === "queue" ? (
+          {view === "setup" ? (
+            <Setup onSetupComplete={handleSetupComplete} />
+          ) : view === "queue" ? (
             <Queue setView={setView} />
           ) : view === "solutions" ? (
             <Solutions setView={setView} />
+          ) : view === "monitor" ? (
+            <Monitor setView={setView} />
           ) : (
             <></>
           )}

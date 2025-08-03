@@ -32,6 +32,46 @@ interface ElectronAPI {
   analyzeAudioFile: (path: string) => Promise<{ text: string; timestamp: number }>
   analyzeImageFile: (path: string) => Promise<void>
   quitApp: () => Promise<void>
+
+  // === NEW MONITORING API METHODS ===
+  submitStatus: (status: string) => Promise<{ success: boolean; error?: string }>
+  forceStatusPrompt: () => Promise<{ success: boolean; error?: string }>
+  getMonitoringStatus: () => Promise<{
+    activity: boolean
+    screenshots: { enabled: boolean; interval: number }
+    notifications: { enabled: boolean; interval: number; showNotifications: boolean }
+  } | null>
+  startMonitoring: () => Promise<{ success: boolean; error?: string }>
+  stopMonitoring: () => Promise<{ success: boolean; error?: string }>
+  getTodaysActivity: () => Promise<{
+    activity: any[]
+    screenshots: Array<{ path: string; filename: string }>
+    status: any[]
+  } | null>
+  generateDailyReport: (date?: string) => Promise<any>
+  getAvailableReportDates: () => Promise<string[]>
+  getActivitySummary: (startDate: string, endDate: string) => Promise<any>
+  cleanupOldData: () => Promise<{ success: boolean; error?: string }>
+  onStatusInput: (callback: () => void) => () => void
+
+  // === PERMISSION MANAGEMENT API ===
+  checkPermissions: () => Promise<{
+    granted: boolean
+    missing: string[]
+    errors: string[]
+  }>
+  getPermissionStatus: () => Promise<{
+    screenRecording: boolean
+    accessibility: boolean
+    fullDiskAccess: boolean
+    foregroundWindow: boolean
+    fileSystem: boolean
+  } | null>
+  requestPermissions: (missingPermissions: string[]) => Promise<boolean>
+  isFirstRun: () => Promise<boolean>
+  markSetupComplete: () => Promise<{ success: boolean; error?: string }>
+  startMonitoringWithPermissions: () => Promise<{ success: boolean; error?: string }>
+  logPermissionError: (message: string, error: any) => Promise<{ success: boolean; error?: string }>
 }
 
 export const PROCESSING_EVENTS = {
@@ -165,5 +205,33 @@ contextBridge.exposeInMainWorld("electronAPI", {
   analyzeAudioFromBase64: (data: string, mimeType: string) => ipcRenderer.invoke("analyze-audio-base64", data, mimeType),
   analyzeAudioFile: (path: string) => ipcRenderer.invoke("analyze-audio-file", path),
   analyzeImageFile: (path: string) => ipcRenderer.invoke("analyze-image-file", path),
-  quitApp: () => ipcRenderer.invoke("quit-app")
+  quitApp: () => ipcRenderer.invoke("quit-app"),
+
+  // === NEW MONITORING API IMPLEMENTATIONS ===
+  submitStatus: (status: string) => ipcRenderer.invoke("submit-status", status),
+  forceStatusPrompt: () => ipcRenderer.invoke("force-status-prompt"),
+  getMonitoringStatus: () => ipcRenderer.invoke("get-monitoring-status"),
+  startMonitoring: () => ipcRenderer.invoke("start-monitoring"),
+  stopMonitoring: () => ipcRenderer.invoke("stop-monitoring"),
+  getTodaysActivity: () => ipcRenderer.invoke("get-todays-activity"),
+  generateDailyReport: (date?: string) => ipcRenderer.invoke("generate-daily-report", date),
+  getAvailableReportDates: () => ipcRenderer.invoke("get-available-report-dates"),
+  getActivitySummary: (startDate: string, endDate: string) => ipcRenderer.invoke("get-activity-summary", startDate, endDate),
+  cleanupOldData: () => ipcRenderer.invoke("cleanup-old-data"),
+  onStatusInput: (callback: () => void) => {
+    const subscription = () => callback()
+    ipcRenderer.on("show-status-input", subscription)
+    return () => {
+      ipcRenderer.removeListener("show-status-input", subscription)
+    }
+  },
+
+  // === PERMISSION MANAGEMENT IMPLEMENTATIONS ===
+  checkPermissions: () => ipcRenderer.invoke("check-permissions"),
+  getPermissionStatus: () => ipcRenderer.invoke("get-permission-status"),
+  requestPermissions: (missingPermissions: string[]) => ipcRenderer.invoke("request-permissions", missingPermissions),
+  isFirstRun: () => ipcRenderer.invoke("is-first-run"),
+  markSetupComplete: () => ipcRenderer.invoke("mark-setup-complete"),
+  startMonitoringWithPermissions: () => ipcRenderer.invoke("start-monitoring-with-permissions"),
+  logPermissionError: (message: string, error: any) => ipcRenderer.invoke("log-permission-error", message, error)
 } as ElectronAPI)

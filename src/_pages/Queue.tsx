@@ -11,7 +11,7 @@ import {
 import QueueCommands from "../components/Queue/QueueCommands"
 
 interface QueueProps {
-  setView: React.Dispatch<React.SetStateAction<"queue" | "solutions" | "debug">>
+  setView: React.Dispatch<React.SetStateAction<"queue" | "solutions" | "debug" | "monitor" | "setup">>
 }
 
 const Queue: React.FC<QueueProps> = ({ setView }) => {
@@ -141,6 +141,17 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
         </Toast>
 
         <div className="space-y-3 w-fit">
+          {/* Navigation Bar */}
+          <div className="flex justify-between items-center">
+            <h1 className="text-lg font-semibold text-white">Screenshot Queue</h1>
+            <button
+              onClick={() => setView("monitor")}
+              className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-500 transition-colors"
+            >
+              Monitor Dashboard
+            </button>
+          </div>
+
           <ScreenshotQueue
             isLoading={false}
             screenshots={screenshots}

@@ -111,6 +111,32 @@ electron_1.contextBridge.exposeInMainWorld("electronAPI", {
     analyzeAudioFromBase64: (data, mimeType) => electron_1.ipcRenderer.invoke("analyze-audio-base64", data, mimeType),
     analyzeAudioFile: (path) => electron_1.ipcRenderer.invoke("analyze-audio-file", path),
     analyzeImageFile: (path) => electron_1.ipcRenderer.invoke("analyze-image-file", path),
-    quitApp: () => electron_1.ipcRenderer.invoke("quit-app")
+    quitApp: () => electron_1.ipcRenderer.invoke("quit-app"),
+    // === NEW MONITORING API IMPLEMENTATIONS ===
+    submitStatus: (status) => electron_1.ipcRenderer.invoke("submit-status", status),
+    forceStatusPrompt: () => electron_1.ipcRenderer.invoke("force-status-prompt"),
+    getMonitoringStatus: () => electron_1.ipcRenderer.invoke("get-monitoring-status"),
+    startMonitoring: () => electron_1.ipcRenderer.invoke("start-monitoring"),
+    stopMonitoring: () => electron_1.ipcRenderer.invoke("stop-monitoring"),
+    getTodaysActivity: () => electron_1.ipcRenderer.invoke("get-todays-activity"),
+    generateDailyReport: (date) => electron_1.ipcRenderer.invoke("generate-daily-report", date),
+    getAvailableReportDates: () => electron_1.ipcRenderer.invoke("get-available-report-dates"),
+    getActivitySummary: (startDate, endDate) => electron_1.ipcRenderer.invoke("get-activity-summary", startDate, endDate),
+    cleanupOldData: () => electron_1.ipcRenderer.invoke("cleanup-old-data"),
+    onStatusInput: (callback) => {
+        const subscription = () => callback();
+        electron_1.ipcRenderer.on("show-status-input", subscription);
+        return () => {
+            electron_1.ipcRenderer.removeListener("show-status-input", subscription);
+        };
+    },
+    // === PERMISSION MANAGEMENT IMPLEMENTATIONS ===
+    checkPermissions: () => electron_1.ipcRenderer.invoke("check-permissions"),
+    getPermissionStatus: () => electron_1.ipcRenderer.invoke("get-permission-status"),
+    requestPermissions: (missingPermissions) => electron_1.ipcRenderer.invoke("request-permissions", missingPermissions),
+    isFirstRun: () => electron_1.ipcRenderer.invoke("is-first-run"),
+    markSetupComplete: () => electron_1.ipcRenderer.invoke("mark-setup-complete"),
+    startMonitoringWithPermissions: () => electron_1.ipcRenderer.invoke("start-monitoring-with-permissions"),
+    logPermissionError: (message, error) => electron_1.ipcRenderer.invoke("log-permission-error", message, error)
 });
 //# sourceMappingURL=preload.js.map
